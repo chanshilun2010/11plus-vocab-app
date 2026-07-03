@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emmett 11+ Vocab Trainer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      color: #222;
+    }
+    header {
+      background: #304ffe;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin: 16px 0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    button {
+      background: #304ffe;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover { background: #1a35c7; }
+    .option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #e8ecff;
+      color: #222;
+    }
+    .correct { background: #2e7d32 !important; color: white; }
+    .wrong { background: #c62828 !important; color: white; }
+    .word {
+      font-size: 36px;
+      font-weight: bold;
+      color: #304ffe;
+    }
+    .small {
+      color: #555;
+      font-size: 14px;
+    }
+    textarea, input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Emmett 11+ Vocab Trainer</h1>
+    <p>Root words • Meaning • Quiz • Mistake review</p>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h2>Today’s Word</h2>
+      <div class="word" id="word"></div>
+      <p><b>Meaning:</b> <span id="meaning"></span></p>
+      <p><b>Chinese:</b> <span id="chinese"></span></p>
+      <p><b>Root / clue:</b> <span id="root"></span></p>
+      <p><b>Example:</b> <span id="example"></span></p>
+      <button onclick="nextWord()">Next word</button>
+      <button onclick="speakWord()">🔊 Pronounce</button>
+    </div>
+
+    <div class="card">
+      <h2>Quick Quiz</h2>
+      <p id="quizQuestion"></p>
+      <div id="options"></div>
+      <p id="feedback"></p>
+      <button onclick="newQuiz()">New question</button>
+    </div>
+
+    <div class="card">
+      <h2>Mistake Review</h2>
+      <p class="small">Words answered wrongly will be saved on this device.</p>
+      <div id="mistakes"></div>
+      <button onclick="clearMistakes()">Clear mistakes</button>
+    </div>
+
+    <div class="card">
+      <h2>Add Your Own Word</h2>
+      <input id="newWord" placeholder="Word e.g. bewildered" />
+      <br><br>
+      <input id="newMeaning" placeholder="Meaning" />
+      <br><br>
+      <input id="newChinese" placeholder="Chinese meaning" />
+      <br><br>
+      <input id="newRoot" placeholder="Root / clue" />
+      <br><br>
+      <button onclick="addWord()">Add word</button>
+      <p id="addStatus"></p>
+    </div>
+  </div>
+
+  <script>
+    let vocab = [
+      {
+        word: "consign",
+        meaning: "to send or deliver something to a place or person",
+        chinese: "托付；運送；交付",
+        root: "con = together; sign = mark / assign",
+        example: "The old books were consigned to storage."
+      },
+      {
+        word: "maim",
+        meaning: "to injure someone badly and permanently",
+        chinese: "使殘廢；嚴重傷害",
+        root: "Think: major injury",
+        example: "The accident could maim a person for life."
+      },
+      {
+        word: "wither",
+        meaning: "to dry up, shrink, or lose strength",
+        chinese: "枯萎；衰弱",
+        root: "Plants wither without water.",
+        example: "The flowers began to wither in the heat."
+      },
+      {
+        word: "tranquil",
+        meaning: "calm and peaceful",
+        chinese: "寧靜的；平和的",
+        root: "tranquillity = calmness",
+        example: "The lake was tranquil in the morning."
+      },
+      {
+        word: "flourish",
+        meaning: "to grow or develop successfully",
+        chinese: "繁榮；茂盛；蓬勃發展",
+        root: "flor = flower",
+        example: "Plants flourish when they get enough light."
+      },
+      {
+        word: "nourish",
+        meaning: "to provide food or substances needed for growth",
+        chinese: "滋養；培養",
+        root: "nutri / nour = feed",
+        example: "A balanced diet will nourish the body."
+      },
+      {
+        word: "concise",
+        meaning: "giving information clearly in few words",
+        chinese: "簡潔的",
+        root: "con = together; cise = cut",
+        example: "Write a concise answer in one sentence."
+      },
+      {
+        word: "apparel",
+        meaning: "clothing",
+        chinese: "衣服；服裝",
+        root: "A formal word for clothes",
+        example: "The shop sells sports apparel."
+      },
+      {
+        word: "clemency",
+        meaning: "mercy or forgiveness, especially in punishment",
+        chinese: "仁慈；寬恕",
+        root: "clement = merciful",
+        example: "The prisoner asked the judge for clemency."
+      },
+      {
+        word: "trivial",
+        meaning: "not important or serious",
+        chinese: "瑣碎的；不重要的",
+        root: "tri = three; old idea: common crossroads matters",
+        example: "They argued about a trivial problem."
+      },
+      {
+        word: "sustain",
+        meaning: "to support, maintain, or keep going",
+        chinese: "維持；支撐",
+        root: "sus = up; tain = hold",
+        example: "Food and water sustain life."
+      },
+      {
+        word: "perplexed",
+        meaning: "confused and puzzled",
+        chinese: "困惑的",
+        root: "per = completely; plex = weave / tangle",
+        example: "She looked perplexed by the difficult question."
+      },
+      {
+        word: "fortitude",
+        meaning: "courage during pain or difficulty",
+        chinese: "堅毅；勇氣",
+        root: "fort = strong",
+        example: "He showed fortitude during the illness."
+      },
+      {
+        word: "subdued",
+        meaning: "quiet, less strong, or controlled",
+        chinese: " subdued；克制的；柔和的",
+        root: "sub = under",
+        example: "The room had subdued lighting."
+      },
+      {
+        word: "frivolous",
+        meaning: "silly and not serious",
+        chinese: "輕浮的；無聊的",
+        root: "Think: foolish fun",
+        example: "The teacher did not accept a frivolous excuse."
+      },
+      {
+        word: "lush",
+        meaning: "growing thickly and healthily",
+        chinese: "茂盛的",
+        root: "Often used for plants",
+        example: "The rainforest was lush and green."
+      },
+      {
+        word: "abdicate",
+        meaning: "to give up power, especially as king or queen",
+        chinese: "退位；放棄責任",
+        root: "ab = away; dic = say / declare",
+        example: "The king decided to abdicate."
+      },
+      {
+        word: "thrifty",
+        meaning: "careful with money and not wasteful",
+        chinese: "節儉的",
+        root: "thrift = saving money",
+        example: "A thrifty person avoids wasting money."
+      },
+      {
+        word: "hamper",
+        meaning: "to make progress difficult",
+        chinese: "阻礙",
+        root: "Similar to hinder",
+        example: "Heavy rain can hamper travel."
+      },
+      {
+        word: "taut",
+        meaning: "stretched tight",
+        chinese: "拉緊的；繃緊的",
+        root: "Think: tight rope",
+        example: "The rope was pulled taut."
+      },
+      {
+        word: "sumptuous",
+        meaning: "very luxurious and expensive-looking",
+        chinese: "豪華的；奢華的",
+        root: "sumpt = cost",
+        example: "They enjoyed a sumptuous meal."
+      }
+    ];
+
+    let currentIndex = 0;
+
+    const savedExtra = JSON.parse(localStorage.getItem("extraWords") || "[]");
+    vocab = vocab.concat(savedExtra);
+
+    function showWord() {
+      const item = vocab[currentIndex];
+      document.getElementById("word").textContent = item.word;
+      document.getElementById("meaning").textContent = item.meaning;
+      document.getElementById("chinese").textContent = item.chinese;
+      document.getElementById("root").textContent = item.root;
+      document.getElementById("example").textContent = item.example;
+    }
+
+    function nextWord() {
+      currentIndex = (currentIndex + 1) % vocab.length;
+      showWord();
+    }
+
+    function speakWord() {
+      const item = vocab[currentIndex];
+      const utterance = new SpeechSynthesisUtterance(item.word);
+      utterance.lang = "en-GB";
+      speechSynthesis.speak(utterance);
+    }
+
+    function newQuiz() {
+      document.getElementById("feedback").textContent = "";
+      const correct = vocab[Math.floor(Math.random() * vocab.length)];
+      let options = [correct];
+
+      while (options.length < 4) {
+        const random = vocab[Math.floor(Math.random() * vocab.length)];
+        if (!options.includes(random)) options.push(random);
+      }
+
+      options.sort(() => Math.random() - 0.5);
+
+      document.getElementById("quizQuestion").innerHTML =
+        "What does <b>" + correct.word + "</b> mean?";
+
+      const optionBox = document.getElementById("options");
+      optionBox.innerHTML = "";
+
+      options.forEach(option => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = option.meaning;
+        btn.onclick = function() {
+          if (option.word === correct.word) {
+            btn.classList.add("correct");
+            document.getElementById("feedback").textContent = "Correct! Great job.";
+          } else {
+            btn.classList.add("wrong");
+            document.getElementById("feedback").textContent =
+              "Not quite. Correct answer: " + correct.meaning;
+            saveMistake(correct);
+          }
+          showMistakes();
+        };
+        optionBox.appendChild(btn);
+      });
+    }
+
+    function saveMistake(wordObj) {
+      let mistakes = JSON.parse(localStorage.getItem("mistakes") || "[]");
+      if (!mistakes.some(item => item.word === wordObj.word)) {
+        mistakes.push(wordObj);
+      }
+      localStorage.setItem("mistakes", JSON.stringify(mistakes));
+    }
+
+    function showMistakes() {
+      const mistakes = JSON.parse(localStorage.getItem("mistakes") || "[]");
+      const box = document.getElementById("mistakes");
+
+      if (mistakes.length === 0) {
+        box.innerHTML = "<p>No mistakes yet.</p>";
+        return;
+      }
+
+      box.innerHTML = mistakes.map(item =>
+        "<p><b>" + item.word + "</b>: " + item.meaning +
+        "<br><span class='small'>" + item.chinese + "</span></p>"
+      ).join("");
+    }
+
+    function clearMistakes() {
+      localStorage.removeItem("mistakes");
+      showMistakes();
+    }
+
+    function addWord() {
+      const word = document.getElementById("newWord").value.trim();
+      const meaning = document.getElementById("newMeaning").value.trim();
+      const chinese = document.getElementById("newChinese").value.trim();
+      const root = document.getElementById("newRoot").value.trim();
+
+      if (!word || !meaning) {
+        document.getElementById("addStatus").textContent = "Please enter at least word and meaning.";
+        return;
+      }
+
+      const newItem = {
+        word,
+        meaning,
+        chinese: chinese || "No Chinese meaning yet",
+        root: root || "No root clue yet",
+        example: "Try making your own sentence with this word."
+      };
+
+      vocab.push(newItem);
+
+      let extraWords = JSON.parse(localStorage.getItem("extraWords") || "[]");
+      extraWords.push(newItem);
+      localStorage.setItem("extraWords", JSON.stringify(extraWords));
+
+      document.getElementById("addStatus").textContent = "Word added!";
+      document.getElementById("newWord").value = "";
+      document.getElementById("newMeaning").value = "";
+      document.getElementById("newChinese").value = "";
+      document.getElementById("newRoot").value = "";
+    }
+
+    showWord();
+    newQuiz();
+    showMistakes();
+  </script>
+</body>
+</html>
